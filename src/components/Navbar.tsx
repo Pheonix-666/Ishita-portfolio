@@ -5,8 +5,19 @@ import { DESIGNER_PROFILE, NAV_LINKS } from "@/data/portfolio";
 import { Menu, X } from "lucide-react";
 import { AnimatePresence, motion } from "framer-motion";
 
+const CHAPTERS = [
+  { id: "top", label: "01 Intro" },
+  { id: "about", label: "02 Practice" },
+  { id: "drafting", label: "03 CAD" },
+  { id: "materials", label: "04 Materials" },
+  { id: "process", label: "05 Process" },
+  { id: "archive", label: "06 Work" },
+  { id: "inquiry", label: "07 Brief" },
+];
+
 export default function Navbar() {
   const [progress, setProgress] = useState(0);
+  const [activeId, setActiveId] = useState("top");
   const [scrolled, setScrolled] = useState(false);
   const [mobileOpen, setMobileOpen] = useState(false);
 
@@ -16,6 +27,14 @@ export default function Navbar() {
       setScrolled(y > 24);
       const max = document.documentElement.scrollHeight - window.innerHeight;
       setProgress(max > 0 ? Math.min(1, Math.max(0, y / max)) : 0);
+
+      for (let i = CHAPTERS.length - 1; i >= 0; i--) {
+        const el = document.getElementById(CHAPTERS[i].id);
+        if (el && el.getBoundingClientRect().top <= 160) {
+          setActiveId(CHAPTERS[i].id);
+          break;
+        }
+      }
     };
     onScroll();
     window.addEventListener("scroll", onScroll, { passive: true });
@@ -38,7 +57,7 @@ export default function Navbar() {
           scrolled ? "bg-[#F7F4EE]/95" : "bg-[#F7F4EE]/85"
         } backdrop-blur-md border-b border-[#1F1B16]/8`}
       >
-        <div className="max-w-[1440px] mx-auto px-4 sm:px-6 md:px-8 h-14 md:h-16 flex items-center justify-between gap-4">
+        <div className="max-w-[1440px] mx-auto px-4 sm:px-6 md:px-8 h-14 flex items-center justify-between gap-4">
           <a
             href="#top"
             className="text-base md:text-lg font-medium tracking-tight text-[#1F1B16] hover:text-[#5E554A] transition-colors duration-150"
@@ -80,12 +99,32 @@ export default function Navbar() {
           </div>
         </div>
 
-        {/* Hairline Scroll Progress */}
-        <div className="h-[2px] w-full bg-transparent">
-          <div
-            className="h-full bg-[#8B5E34] origin-left transition-transform duration-150 ease-out"
-            style={{ transform: `scaleX(${progress})` }}
-          />
+        {/* Scroll-synced Chapter Strip (echoing video panoramic scroll bar on mobile & desktop) */}
+        <div className="border-t border-[#1F1B16]/6 bg-[#F7F4EE]/90">
+          <div className="max-w-[1440px] mx-auto px-4 sm:px-6 md:px-8 h-9 flex items-center gap-2 overflow-x-auto no-scrollbar">
+            {CHAPTERS.map((ch) => {
+              const isCurrent = activeId === ch.id;
+              return (
+                <a
+                  key={ch.id}
+                  href={`#${ch.id}`}
+                  className={`shrink-0 px-2.5 py-1 rounded-md font-mono text-[11px] tabular-nums transition-colors duration-150 ${
+                    isCurrent
+                      ? "bg-[#EFE9DF] text-[#1F1B16] border border-[#1F1B16]/15"
+                      : "text-[#7B7266] hover:text-[#1F1B16]"
+                  }`}
+                >
+                  {ch.label}
+                </a>
+              );
+            })}
+          </div>
+          <div className="h-[2px] w-full bg-[#1F1B16]/6">
+            <div
+              className="h-full bg-[#8B5E34] origin-left transition-transform duration-150 ease-out"
+              style={{ transform: `scaleX(${progress})` }}
+            />
+          </div>
         </div>
       </header>
 

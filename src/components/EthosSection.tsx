@@ -21,7 +21,7 @@ export default function EthosSection() {
       className="py-16 sm:py-20 md:py-28 px-4 sm:px-6 md:px-8 max-w-[1440px] mx-auto"
     >
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-12 items-start">
-        <div className="lg:col-span-5 lg:sticky lg:top-24">
+        <div className="lg:col-span-5 lg:sticky lg:top-28">
           <p className="font-mono text-xs text-[#7B7266] mb-3">
             About my practice
           </p>
@@ -53,7 +53,7 @@ export default function EthosSection() {
 
           <div className="mt-8 flex flex-wrap items-center gap-4">
             <StampBadge
-              size={80}
+              size={76}
               centerLabel="IT"
               text="SPACE PLANNING • CAD DRAFTING • "
             />
@@ -68,10 +68,13 @@ export default function EthosSection() {
           </div>
         </div>
 
-        {/* Staggered Editorial Photo Collage (matching reference video 00:22–00:25) */}
-        <div className="lg:col-span-7 grid grid-cols-1 sm:grid-cols-2 gap-6 md:gap-8">
-          {ABOUT_VIGNETTES.map((card) => (
-            <figure key={card.code} className={card.offset}>
+        {/* 2-Column Staggered Editorial Collage on mobile & desktop (matching video 00:22–00:25) */}
+        <div className="lg:col-span-7 grid grid-cols-2 gap-3.5 sm:gap-6 md:gap-8">
+          {ABOUT_VIGNETTES.map((card, idx) => (
+            <figure
+              key={card.code}
+              className={`${idx % 2 === 1 ? "mt-6 sm:mt-0" : ""} ${card.offset}`}
+            >
               <div
                 className={`relative ${card.aspect} w-full rounded-xl overflow-hidden bg-[#EFE9DF]`}
               >
@@ -79,11 +82,11 @@ export default function EthosSection() {
                   src={card.image}
                   alt={card.code}
                   fill
-                  sizes="(max-width: 640px) 100vw, 35vw"
+                  sizes="(max-width: 640px) 46vw, 35vw"
                   className="object-cover"
                 />
               </div>
-              <figcaption className="mt-2.5 font-mono text-xs text-[#5E554A] tabular-nums">
+              <figcaption className="mt-2 font-mono text-[11px] sm:text-xs text-[#5E554A] tabular-nums leading-snug">
                 {card.code}
               </figcaption>
             </figure>

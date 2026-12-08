@@ -2,12 +2,15 @@
 
 import { useState } from "react";
 import { DRAFTING_SHEETS, DraftingSheet } from "@/data/portfolio";
-import { Layers, Ruler } from "lucide-react";
+import { Layers, Ruler, ZoomIn, ZoomOut } from "lucide-react";
 
 type LayerKey = "dimensions" | "furniture" | "lighting" | "callouts";
 
 export default function DraftingSection() {
   const [activeId, setActiveId] = useState<DraftingSheet["id"]>("plan");
+  const [blueprintMode, setBlueprintMode] = useState(false);
+  const [zoomed, setZoomed] = useState(false);
+  const [selectedPin, setSelectedPin] = useState<string>("p1");
   const [layers, setLayers] = useState<Record<LayerKey, boolean>>({
     dimensions: true,
     furniture: true,
@@ -18,9 +21,24 @@ export default function DraftingSection() {
   const activeSheet =
     DRAFTING_SHEETS.find((s) => s.id === activeId) ?? DRAFTING_SHEETS[0];
 
+  const activeHotspot =
+    activeSheet.hotspots.find((h) => h.id === selectedPin) ??
+    activeSheet.hotspots[0];
+
+  const handleSheetChange = (sheet: DraftingSheet) => {
+    setActiveId(sheet.id);
+    setSelectedPin(sheet.hotspots[0].id);
+  };
+
   const toggleLayer = (key: LayerKey) => {
     setLayers((prev) => ({ ...prev, [key]: !prev[key] }));
   };
+
+  const strokePrimary = blueprintMode ? "#F7F4EE" : "#1F1B16";
+  const strokeSecondary = blueprintMode ? "#A3B4C6" : "#5E554A";
+  const strokeAccent = blueprintMode ? "#E5A96D" : "#8B5E34";
+  const gridStroke = blueprintMode ? "#F7F4EE" : "#1F1B16";
+  const canvasBg = blueprintMode ? "#1A2736" : "#FAF8F3";
 
   return (
     <section
@@ -37,13 +55,13 @@ export default function DraftingSection() {
           </h2>
         </div>
         <p className="text-sm sm:text-base text-[#5E554A] max-w-md leading-relaxed">
-          Every spatial concept is backed by contractor-ready CAD drawings—resolved
-          down to ceiling shadow gaps, electrical loops, and 1:20 millwork sections.
+          Switch sheets, toggle CAD layers, invert into cyanotype blueprint
+          mode, and tap numbered callouts to inspect joinery details.
         </p>
       </div>
 
-      {/* Sheet Switcher + CAD Layer Toggles */}
-      <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 pb-5 border-b border-[#1F1B16]/8">
+      {/* Sheet Switcher + CAD Controls */}
+      <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4 pb-5 border-b border-[#1F1B16]/8">
         <div
           role="tablist"
           aria-label="Drafting sheets"
@@ -57,7 +75,7 @@ export default function DraftingSection() {
                 type="button"
                 role="tab"
                 aria-selected={isActive}
-                onClick={() => setActiveId(sheet.id)}
+                onClick={() => handleSheetChange(sheet)}
                 className={`shrink-0 h-10 px-4 rounded-lg text-xs font-mono tabular-nums transition-colors duration-150 cursor-pointer ${
                   isActive
                     ? "bg-[#1F1B16] text-[#F7F4EE]"
@@ -71,7 +89,7 @@ export default function DraftingSection() {
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
-          <span className="inline-flex items-center gap-2 font-mono text-xs text-[#7B7266] mr-1">
+          <span className="inline-flex items-center gap-1.5 font-mono text-xs text-[#7B7266] mr-1">
             <Layers className="w-4 h-4" strokeWidth={1.5} />
             Layers
           </span>
@@ -97,6 +115,34 @@ export default function DraftingSection() {
               {label}
             </button>
           ))}
+
+          <button
+            type="button"
+            onClick={() => setBlueprintMode((b) => !b)}
+            aria-pressed={blueprintMode}
+            className={`h-9 px-3 rounded-md font-mono text-xs border transition-colors duration-150 cursor-pointer ${
+              blueprintMode
+                ? "bg-[#1A2736] border-[#1A2736] text-[#F7F4EE]"
+                : "bg-[#EFE9DF] border-[#1F1B16]/10 text-[#1F1B16]"
+            }`}
+          >
+            {blueprintMode ? "Blueprint on" : "Vellum"}
+          </button>
+
+          <button
+            type="button"
+            onClick={() => setZoomed((z) => !z)}
+            aria-pressed={zoomed}
+            aria-label={zoomed ? "Reset sheet zoom" : "Zoom drafting sheet"}
+            className="h-9 px-3 rounded-md font-mono text-xs border border-[#1F1B16]/12 bg-[#FDFBF7] text-[#1F1B16] inline-flex items-center gap-1.5 cursor-pointer"
+          >
+            {zoomed ? (
+              <ZoomOut className="w-3.5 h-3.5" strokeWidth={1.5} />
+            ) : (
+              <ZoomIn className="w-3.5 h-3.5" strokeWidth={1.5} />
+            )}
+            <span>{zoomed ? "1.4x" : "1.0x"}</span>
+          </button>
         </div>
       </div>
 
@@ -108,7 +154,7 @@ export default function DraftingSection() {
               Sheet {activeSheet.sheetNo} — {activeSheet.title}
             </span>
             <div className="flex items-center gap-3 shrink-0">
-              <span className="sm:hidden text-[#8B5E34]">Swipe sheet</span>
+              <span className="sm:hidden text-[#8B5E34]">Swipe and tap pins</span>
               <span className="inline-flex items-center gap-1.5">
                 <Ruler className="w-3.5 h-3.5 text-[#7B7266]" strokeWidth={1.5} />
                 {activeSheet.scale}
@@ -116,13 +162,21 @@ export default function DraftingSection() {
             </div>
           </div>
 
-          <div className="overflow-x-auto no-scrollbar rounded-lg border border-[#1F1B16]/10 bg-[#FAF8F3]">
-            <div className="min-w-[620px] sm:min-w-0 w-full aspect-[16/10]">
+          {/* Interactive SVG Blueprint Canvas */}
+          <div
+            className="overflow-x-auto no-scrollbar rounded-lg border border-[#1F1B16]/10 transition-colors duration-200"
+            style={{ backgroundColor: canvasBg }}
+          >
+            <div
+              className={`${
+                zoomed ? "min-w-[880px]" : "min-w-[620px] sm:min-w-0"
+              } w-full aspect-[16/10] transition-[min-width] duration-200`}
+            >
               <svg
                 viewBox="0 0 800 500"
                 className="w-full h-full block"
                 role="img"
-                aria-label={`${activeSheet.title} CAD drawing preview`}
+                aria-label={`${activeSheet.title} interactive CAD drawing`}
               >
                 <defs>
                   <pattern
@@ -134,8 +188,8 @@ export default function DraftingSection() {
                     <path
                       d="M 25 0 L 0 0 0 25"
                       fill="none"
-                      stroke="#1F1B16"
-                      strokeOpacity="0.06"
+                      stroke={gridStroke}
+                      strokeOpacity="0.08"
                       strokeWidth="0.6"
                     />
                   </pattern>
@@ -143,7 +197,7 @@ export default function DraftingSection() {
                 <rect width="800" height="500" fill="url(#cad-grid)" />
 
                 {activeId !== "elevation" ? (
-                  <g stroke="#1F1B16" fill="none">
+                  <g stroke={strokePrimary} fill="none">
                     <rect x="80" y="65" width="640" height="360" strokeWidth="4" />
                     <rect x="88" y="73" width="624" height="344" strokeWidth="1" />
 
@@ -151,7 +205,7 @@ export default function DraftingSection() {
                     <line x1="360" y1="305" x2="360" y2="417" strokeWidth="2.5" />
                     <line x1="360" y1="220" x2="712" y2="220" strokeWidth="2.5" />
 
-                    <g stroke="#8B5E34" strokeWidth="2">
+                    <g stroke={strokeAccent} strokeWidth="2">
                       <line x1="150" y1="69" x2="290" y2="69" />
                       <line x1="450" y1="69" x2="620" y2="69" />
                     </g>
@@ -164,7 +218,11 @@ export default function DraftingSection() {
                     <line x1="360" y1="255" x2="310" y2="255" strokeWidth="1.5" />
 
                     {layers.furniture && (
-                      <g stroke="#1F1B16" strokeOpacity="0.72" strokeWidth="1.2">
+                      <g
+                        stroke={strokePrimary}
+                        strokeOpacity="0.72"
+                        strokeWidth="1.2"
+                      >
                         <rect
                           x="115"
                           y="110"
@@ -197,7 +255,7 @@ export default function DraftingSection() {
 
                     {layers.lighting &&
                       (activeId === "rcp" || activeId === "electrical") && (
-                        <g stroke="#8B5E34" fill="none">
+                        <g stroke={strokeAccent} fill="none">
                           <rect
                             x="102"
                             y="87"
@@ -237,7 +295,7 @@ export default function DraftingSection() {
                       )}
                   </g>
                 ) : (
-                  <g stroke="#1F1B16" fill="none">
+                  <g stroke={strokePrimary} fill="none">
                     <line x1="70" y1="395" x2="730" y2="395" strokeWidth="2.5" />
                     <line
                       x1="70"
@@ -255,7 +313,7 @@ export default function DraftingSection() {
                       y="265"
                       width="445"
                       height="10"
-                      fill="#EFE9DF"
+                      fill={blueprintMode ? "#26394E" : "#EFE9DF"}
                       strokeWidth="1.5"
                     />
                     {[235, 346, 457, 568].map((x) => (
@@ -289,7 +347,7 @@ export default function DraftingSection() {
                         y1="204"
                         x2="565"
                         y2="204"
-                        stroke="#8B5E34"
+                        stroke={strokeAccent}
                         strokeWidth="2.5"
                         strokeDasharray="4 2"
                       />
@@ -299,8 +357,8 @@ export default function DraftingSection() {
 
                 {layers.dimensions && (
                   <g
-                    stroke="#5E554A"
-                    fill="#5E554A"
+                    stroke={strokeSecondary}
+                    fill={strokeSecondary}
                     fontSize="11"
                     style={{ fontFamily: "var(--font-mono)" }}
                   >
@@ -333,7 +391,7 @@ export default function DraftingSection() {
 
                 {layers.callouts && (
                   <g
-                    fill="#1F1B16"
+                    fill={strokePrimary}
                     fontSize="11"
                     style={{ fontFamily: "var(--font-mono)" }}
                   >
@@ -349,7 +407,74 @@ export default function DraftingSection() {
                     </text>
                   </g>
                 )}
+
+                {/* Interactive Callout Pins */}
+                {activeSheet.hotspots.map((pin, idx) => {
+                  const isPinActive = activeHotspot.id === pin.id;
+                  return (
+                    <g
+                      key={pin.id}
+                      onClick={() => setSelectedPin(pin.id)}
+                      onKeyDown={(e) => {
+                        if (e.key === "Enter" || e.key === " ") {
+                          e.preventDefault();
+                          setSelectedPin(pin.id);
+                        }
+                      }}
+                      className="cursor-pointer"
+                      role="button"
+                      tabIndex={0}
+                      aria-label={`Inspect ${pin.label}`}
+                    >
+                      <circle
+                        cx={pin.x}
+                        cy={pin.y}
+                        r={isPinActive ? 16 : 13}
+                        fill={isPinActive ? strokeAccent : canvasBg}
+                        stroke={strokeAccent}
+                        strokeWidth="2"
+                      />
+                      <text
+                        x={pin.x}
+                        y={pin.y + 4}
+                        textAnchor="middle"
+                        fontSize="11"
+                        fontWeight="500"
+                        fill={isPinActive ? "#FFFFFF" : strokePrimary}
+                        style={{ fontFamily: "var(--font-mono)" }}
+                      >
+                        0{idx + 1}
+                      </text>
+                    </g>
+                  );
+                })}
               </svg>
+            </div>
+          </div>
+
+          {/* Active Callout Spec Bar */}
+          <div className="mt-3 rounded-lg bg-[#EFE9DF] border border-[#1F1B16]/8 px-3.5 py-2.5 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+            <div className="flex items-baseline gap-2.5">
+              <span className="font-mono text-xs text-[#8B5E34] tabular-nums shrink-0">
+                Detail {activeHotspot.label}
+              </span>
+              <span className="text-xs text-[#5E554A]">{activeHotspot.spec}</span>
+            </div>
+            <div className="flex gap-1.5 shrink-0">
+              {activeSheet.hotspots.map((h, i) => (
+                <button
+                  key={h.id}
+                  type="button"
+                  onClick={() => setSelectedPin(h.id)}
+                  className={`h-7 px-2.5 rounded font-mono text-xs tabular-nums transition-colors cursor-pointer ${
+                    activeHotspot.id === h.id
+                      ? "bg-[#1F1B16] text-[#F7F4EE]"
+                      : "bg-[#FDFBF7] text-[#5E554A]"
+                  }`}
+                >
+                  0{i + 1}
+                </button>
+              ))}
             </div>
           </div>
 

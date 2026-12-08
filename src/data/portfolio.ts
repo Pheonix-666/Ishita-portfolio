@@ -18,6 +18,8 @@ export interface MaterialItem {
   code: string;
   name: string;
   application: string;
+  thickness: string;
+  finish: string;
   note: string;
   image: string;
 }
@@ -41,6 +43,14 @@ export interface DisciplineCard {
   image: string;
 }
 
+export interface DraftingHotspot {
+  id: string;
+  x: number;
+  y: number;
+  label: string;
+  spec: string;
+}
+
 export interface DraftingSheet {
   id: "plan" | "rcp" | "elevation" | "electrical";
   sheetNo: string;
@@ -50,6 +60,7 @@ export interface DraftingSheet {
   tools: string;
   summary: string;
   notes: string[];
+  hotspots: DraftingHotspot[];
 }
 
 export interface FaqItem {
@@ -127,6 +138,29 @@ export const DRAFTING_SHEETS: DraftingSheet[] = [
       "Minimum 900 mm primary walkway clearance maintained across living and dining zones.",
       "Door frames aligned flush to limewash reveal beading.",
     ],
+    hotspots: [
+      {
+        id: "p1",
+        x: 205,
+        y: 160,
+        label: "Low-slung linen lounge",
+        spec: "2600 mm × 980 mm bespoke sofa set 420 mm clear of glazed bay",
+      },
+      {
+        id: "p2",
+        x: 335,
+        y: 280,
+        label: "Flush pivot door swing",
+        spec: "900 mm clear opening with concealed jamb and 3 mm plaster shadow bead",
+      },
+      {
+        id: "p3",
+        x: 530,
+        y: 148,
+        label: "6-seater timber dining",
+        spec: "2100 mm × 950 mm solid oak table centered under linear pendant",
+      },
+    ],
   },
   {
     id: "rcp",
@@ -141,6 +175,29 @@ export const DRAFTING_SHEETS: DraftingSheet[] = [
       "Perimeter shadow-gap detail at 15 mm by 15 mm around all plasterboard drops.",
       "Warm-dim 2700K linear LED concealed inside travertine bulkhead slot.",
       "HVAC linear slot diffusers coordinated clear of pendant drop points.",
+    ],
+    hotspots: [
+      {
+        id: "r1",
+        x: 150,
+        y: 120,
+        label: "Deep-baffle downlight",
+        spec: "9W 2700K trimless architectural spot aligned 450 mm off wall face",
+      },
+      {
+        id: "r2",
+        x: 102,
+        y: 245,
+        label: "Perimeter curtain cove",
+        spec: "180 mm × 160 mm recessed gypsum pocket with dual silent track",
+      },
+      {
+        id: "r3",
+        x: 530,
+        y: 148,
+        label: "Dining suspension drop",
+        spec: "Centered ceiling rose at +2850 mm AFFL, dimmable 1–10V driver",
+      },
     ],
   },
   {
@@ -157,6 +214,29 @@ export const DRAFTING_SHEETS: DraftingSheet[] = [
       "Uniform 3 mm shadow reveal between tall larder pocket doors.",
       "Concealed recessed LED task strip routed beneath upper fluted cabinet.",
     ],
+    hotspots: [
+      {
+        id: "e1",
+        x: 175,
+        y: 220,
+        label: "Tall pocket larder",
+        spec: "2400 mm smoked oak doors on concealed pivot-slide hardware",
+      },
+      {
+        id: "e2",
+        x: 390,
+        y: 265,
+        label: "Honed Arabescato slab",
+        spec: "20 mm stone counter with 45° mitered edge and matte sealer",
+      },
+      {
+        id: "e3",
+        x: 410,
+        y: 155,
+        label: "Fluted oak uppers",
+        spec: "28 mm pitch half-round timber flutes with recessed LED underside slot",
+      },
+    ],
   },
   {
     id: "electrical",
@@ -172,6 +252,29 @@ export const DRAFTING_SHEETS: DraftingSheet[] = [
       "Appliance isolator switches grouped inside tall utility pantry.",
       "Verify tile module grid on site prior to first-fix wall chasing.",
     ],
+    hotspots: [
+      {
+        id: "el1",
+        x: 355,
+        y: 245,
+        label: "Master scene keypad",
+        spec: "4-gang brushed bronze dimmer plate at +1050 mm AFFL",
+      },
+      {
+        id: "el2",
+        x: 500,
+        y: 299,
+        label: "Island floor box",
+        spec: "Pop-up twin 13A socket + under-counter induction isolator",
+      },
+      {
+        id: "el3",
+        x: 600,
+        y: 299,
+        label: "Wet-zone plumbing point",
+        spec: "50 mm trapped waste + hot/cold concealed angle valves at +450 mm",
+      },
+    ],
   },
 ];
 
@@ -180,13 +283,17 @@ export const MATERIALS: MaterialItem[] = [
     code: "01",
     name: "Vein-cut travertine",
     application: "Hearths, plinths, and vanity tops",
-    note: "Specified at 20 mm and 30 mm thickness with matte sealant",
+    thickness: "20 mm / 30 mm slab",
+    finish: "Unfilled honed matte",
+    note: "Specified with open pores and matte penetrating sealer",
     image: "/luxury_material_palette_1778055122403.png",
   },
   {
     code: "02",
     name: "Smoked European oak",
     application: "Wall panelling and wardrobe carcass",
+    thickness: "19 mm veneered core",
+    finish: "Wire-brushed raw oil",
     note: "Book-matched grain alignment detailed across joinery elevations",
     image:
       "https://images.unsplash.com/photo-1600210492486-724fe5c67fb0?q=80&w=900&auto=format&fit=crop",
@@ -195,6 +302,8 @@ export const MATERIALS: MaterialItem[] = [
     code: "03",
     name: "Mineral limewash",
     application: "Feature walls and ceilings",
+    thickness: "3-coat trowel finish",
+    finish: "Breathable matte chalk",
     note: "Flush shadow-gap ceiling transitions without heavy cornices",
     image:
       "https://images.unsplash.com/photo-1600607687939-ce8a6c25118c?q=80&w=900&auto=format&fit=crop",
@@ -203,13 +312,17 @@ export const MATERIALS: MaterialItem[] = [
     code: "04",
     name: "Patinated bronze",
     application: "Inlays, thresholds, and hardware",
-    note: "6 mm recessed floor transition strips detailed in section",
+    thickness: "6 mm solid bar",
+    finish: "Hand-rubbed living patina",
+    note: "Recessed floor transition strips detailed in 1:5 section",
     image: "/img2.jpg",
   },
   {
     code: "05",
     name: "Unbleached linen",
     application: "Loose furniture and drapery",
+    thickness: "480 gsm Belgian weave",
+    finish: "Soft stonewashed drape",
     note: "Full-height ceiling-track drapery pockets shown on RCP",
     image:
       "https://images.unsplash.com/photo-1600585154340-be6161a56a0c?q=80&w=900&auto=format&fit=crop",
@@ -218,6 +331,8 @@ export const MATERIALS: MaterialItem[] = [
     code: "06",
     name: "Honed Arabescato",
     application: "Kitchen countertops and basins",
+    thickness: "20 mm mitered edge",
+    finish: "Satin honed",
     note: "Dry-lay slab vein mapping issued before CNC cutting",
     image:
       "https://images.unsplash.com/photo-1600566753190-17f0baa2a6c3?q=80&w=900&auto=format&fit=crop",

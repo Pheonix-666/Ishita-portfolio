@@ -16,6 +16,7 @@ const CATEGORIES: Array<"All" | Project["category"]> = [
 export default function ArchiveSection() {
   const [filter, setFilter] = useState<"All" | Project["category"]>("All");
   const [selectedProject, setSelectedProject] = useState<Project | null>(null);
+  const [modalPlate, setModalPlate] = useState<"overview" | "detail">("overview");
   const [activeCard, setActiveCard] = useState(0);
   const [isMobile, setIsMobile] = useState(false);
 
@@ -37,12 +38,16 @@ export default function ArchiveSection() {
     );
   };
 
+  const openProject = (project: Project) => {
+    setModalPlate("overview");
+    setSelectedProject(project);
+  };
+
   return (
     <section
       id="archive"
       className="py-16 sm:py-20 md:py-28 px-4 sm:px-6 md:px-8 max-w-[1440px] mx-auto border-t border-[#1F1B16]/8"
     >
-      {/* Selected Portfolio Header + Filter */}
       <div className="flex flex-col md:flex-row md:items-end justify-between gap-5 sm:gap-6 mb-10 sm:mb-12 md:mb-16">
         <div>
           <p className="font-mono text-xs text-[#7B7266] mb-3">
@@ -87,7 +92,7 @@ export default function ArchiveSection() {
           return (
             <article
               key={project.id}
-              onClick={() => setSelectedProject(project)}
+              onClick={() => openProject(project)}
               className={`group cursor-pointer ${
                 isWide ? "md:col-span-7" : "md:col-span-5"
               }`}
@@ -138,7 +143,7 @@ export default function ArchiveSection() {
         })}
       </div>
 
-      {/* Fanned Stacked Card Deck (matching video 00:12–00:13) */}
+      {/* Draggable Fanned Stacked Card Deck */}
       <div className="mt-20 sm:mt-24 md:mt-32 pt-16 sm:pt-20 border-t border-[#1F1B16]/8 text-center overflow-hidden">
         <p className="font-mono text-xs text-[#7B7266] mb-3">
           Core deliverables
@@ -149,7 +154,10 @@ export default function ArchiveSection() {
 
         <motion.div
           className="mt-10 sm:mt-12 md:mt-16 relative h-[280px] sm:h-[360px] flex items-center justify-center select-none touch-pan-y"
-          onPanEnd={(_, info) => {
+          drag="x"
+          dragConstraints={{ left: 0, right: 0 }}
+          dragElastic={0.22}
+          onDragEnd={(_, info) => {
             if (info.offset.x < -36) cycleCard(1);
             else if (info.offset.x > 36) cycleCard(-1);
           }}
@@ -189,7 +197,7 @@ export default function ArchiveSection() {
                   alt={card.title}
                   fill
                   sizes="(max-width: 640px) 196px, 270px"
-                  className="object-cover"
+                  className="object-cover pointer-events-none"
                 />
               </motion.button>
             );
@@ -242,7 +250,7 @@ export default function ArchiveSection() {
         </div>
       </div>
 
-      {/* Case Study Modal */}
+      {/* Native Mobile Bottom-Sheet / Desktop Modal for Case Studies */}
       <AnimatePresence>
         {selectedProject && (
           <motion.div
@@ -251,16 +259,21 @@ export default function ArchiveSection() {
             exit={{ opacity: 0 }}
             transition={{ duration: 0.2, ease: [0.22, 1, 0.36, 1] }}
             onClick={() => setSelectedProject(null)}
-            className="fixed inset-0 z-50 bg-[#1F1B16]/55 backdrop-blur-sm flex items-center justify-center p-3 sm:p-4 md:p-8"
+            className="fixed inset-0 z-50 bg-[#1F1B16]/55 backdrop-blur-sm flex items-end sm:items-center justify-center p-0 sm:p-4 md:p-8"
           >
             <motion.div
-              initial={{ opacity: 0, y: 12 }}
+              initial={{ opacity: 0, y: 24 }}
               animate={{ opacity: 1, y: 0 }}
-              exit={{ opacity: 0, y: 8 }}
-              transition={{ duration: 0.25, ease: [0.22, 1, 0.36, 1] }}
+              exit={{ opacity: 0, y: 16 }}
+              transition={{ duration: 0.28, ease: [0.22, 1, 0.36, 1] }}
               onClick={(e) => e.stopPropagation()}
-              className="bg-[#FDFBF7] text-[#1F1B16] rounded-2xl max-w-4xl w-full max-h-[92dvh] overflow-y-auto border border-[#1F1B16]/12 shadow-[0_8px_24px_rgba(31,27,22,0.16)]"
+              className="bg-[#FDFBF7] text-[#1F1B16] rounded-t-2xl sm:rounded-2xl max-w-4xl w-full max-h-[90dvh] overflow-y-auto border border-[#1F1B16]/12 shadow-[0_8px_24px_rgba(31,27,22,0.16)]"
             >
+              {/* Mobile Drag Handle Indicator */}
+              <div className="sm:hidden pt-2.5 pb-1 flex justify-center">
+                <span className="w-10 h-1 rounded-full bg-[#1F1B16]/20" />
+              </div>
+
               <div className="sticky top-0 z-10 bg-[#FDFBF7]/95 backdrop-blur-sm px-4 sm:px-6 py-3 sm:py-4 border-b border-[#1F1B16]/8 flex items-center justify-between gap-3">
                 <span className="font-mono text-xs text-[#5E554A] tabular-nums truncate">
                   Case study {selectedProject.code} — {selectedProject.typology}
@@ -276,8 +289,38 @@ export default function ArchiveSection() {
               </div>
 
               <div className="p-4 sm:p-6 md:p-8">
+                {/* Mobile Plate Toggle (saves vertical space in bottom sheet) */}
+                <div className="md:hidden mb-3 flex gap-2">
+                  <button
+                    type="button"
+                    onClick={() => setModalPlate("overview")}
+                    className={`h-9 px-3 rounded-lg font-mono text-xs transition-colors ${
+                      modalPlate === "overview"
+                        ? "bg-[#1F1B16] text-[#F7F4EE]"
+                        : "bg-[#EFE9DF] text-[#5E554A]"
+                    }`}
+                  >
+                    Overview plate
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setModalPlate("detail")}
+                    className={`h-9 px-3 rounded-lg font-mono text-xs transition-colors ${
+                      modalPlate === "detail"
+                        ? "bg-[#1F1B16] text-[#F7F4EE]"
+                        : "bg-[#EFE9DF] text-[#5E554A]"
+                    }`}
+                  >
+                    Detail plate
+                  </button>
+                </div>
+
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                  <div className="relative aspect-[4/3] rounded-xl overflow-hidden bg-[#EFE9DF]">
+                  <div
+                    className={`relative aspect-[4/3] rounded-xl overflow-hidden bg-[#EFE9DF] ${
+                      modalPlate === "detail" ? "hidden md:block" : "block"
+                    }`}
+                  >
                     <Image
                       src={selectedProject.image}
                       alt={selectedProject.title}
@@ -286,7 +329,11 @@ export default function ArchiveSection() {
                       className="object-cover"
                     />
                   </div>
-                  <div className="relative aspect-[4/3] rounded-xl overflow-hidden bg-[#EFE9DF]">
+                  <div
+                    className={`relative aspect-[4/3] rounded-xl overflow-hidden bg-[#EFE9DF] ${
+                      modalPlate === "overview" ? "hidden md:block" : "block"
+                    }`}
+                  >
                     <Image
                       src={selectedProject.detailImage}
                       alt={`${selectedProject.title} detail`}
@@ -297,7 +344,7 @@ export default function ArchiveSection() {
                   </div>
                 </div>
 
-                <div className="mt-6 flex flex-wrap items-baseline justify-between gap-3">
+                <div className="mt-5 sm:mt-6 flex flex-wrap items-baseline justify-between gap-3">
                   <h3 className="font-serif text-3xl sm:text-4xl md:text-5xl text-[#1F1B16]">
                     {selectedProject.title}
                   </h3>
@@ -306,7 +353,7 @@ export default function ArchiveSection() {
                   </span>
                 </div>
 
-                <p className="mt-4 text-sm md:text-base text-[#5E554A] leading-relaxed">
+                <p className="mt-3 sm:mt-4 text-sm md:text-base text-[#5E554A] leading-relaxed">
                   {selectedProject.story}
                 </p>
 
